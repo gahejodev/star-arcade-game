@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>StarHub Arcade — Play Online & Download Offline (APK / Web)</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./tailwind.css" />
   <style>
     /* Complete Offline Fallback CSS so the downloaded HTML / APK works 100% without internet */
     * { box-sizing: border-box; }
@@ -570,27 +570,15 @@
     let deferredInstallPrompt = null;
     const installToastText = document.getElementById('installToastText');
 
-    // Attach dynamic Web App Manifest so mobile browsers recognize this as an installable app
-    (function setupDynamicManifest() {
-      try {
-        const manifestObj = {
-          name: 'StarHub Arcade — Star Catcher Deluxe',
-          short_name: 'StarHub',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#020617',
-          theme_color: '#020617',
-          description: 'Play Star Catcher Deluxe and offline mini-apps anywhere.'
-        };
-        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(blob);
-        document.head.appendChild(link);
-      } catch (e) {
-        // Ignore in restricted frames
-      }
-    })();
+    // Use the real same-origin manifest and service worker so installation and
+    // offline caching work on GitHub Pages and other HTTPS hosting.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (err) {
+          console.warn('StarHub offline support could not be enabled:', err);
+        });
+      });
+    }
 
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();

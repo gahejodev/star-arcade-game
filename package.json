@@ -1,13 +1,18 @@
 {
   "name": "starhub-arcade-platform",
-  "version": "1.0.0",
-  "description": "StarHub Online & Offline Games and Apps Platform with Android APK Builder",
+  "version": "1.1.0",
+  "description": "StarHub online/offline games and Android app builder",
   "scripts": {
-    "build": "mkdir -p www && cp index.html manifest.json sw.js www/"
+    "build": "mkdir -p www && npx tailwindcss -c tailwind.config.js -i ./src/input.css -o ./www/tailwind.css --minify && cp index.html manifest.json sw.js icon.svg www/"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
     "@capacitor/cli": "^6.0.0",
     "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "3.4.17"
   }
 }
