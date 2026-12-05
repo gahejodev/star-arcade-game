@@ -6,13 +6,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
+
+concurrency:
+  group: starhub-pages
+  cancel-in-progress: true
 
 jobs:
   build-apk-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -25,11 +32,20 @@ jobs:
       - name: Set up JDK 17 for Android APK Compilation
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Install Capacitor & Build Web Assets
         run: |
@@ -38,7 +54,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Compile Installable Android APK (Gradle AssembleDebug)
+      - name: Compile Installable Android APK
         working-directory: ./android
         run: |
           chmod +x gradlew
@@ -50,6 +66,7 @@ jobs:
         with:
           name: StarHub-Arcade-Android-APK
           path: www/StarHub-Arcade-Android.apk
+          if-no-files-found: error
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -57,7 +74,7 @@ jobs:
       - name: Upload Site + Downloadable APK to GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './www'
+          path: ./www
 
       - name: Deploy to GitHub Pages
         id: deployment
