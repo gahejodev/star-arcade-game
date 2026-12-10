@@ -1680,16 +1680,19 @@
     });
     habitBtn1.addEventListener('click', function () {
       habitState[0] = !habitState[0];
+      saveHabits();
       playSound('catch');
       renderHabits();
     });
     habitBtn2.addEventListener('click', function () {
       habitState[1] = !habitState[1];
+      saveHabits();
       playSound('catch');
       renderHabits();
     });
     habitBtn3.addEventListener('click', function () {
       habitState[2] = !habitState[2];
+      saveHabits();
       playSound('catch');
       renderHabits();
     });
