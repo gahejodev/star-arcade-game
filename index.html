@@ -1638,15 +1638,30 @@
       }
     });
 
-    // Habit Tracker Mini-App
-    const habitState = [false, false, false];
+    // Habit Tracker Mini-App — persist today's checklist on this device.
     const habitLabels = [
       'Drink 8 Glasses of Water',
       '20 Mins Coding Practice',
       '15 Mins Walk / Exercise'
     ];
     const habitBtns = [habitBtn1, habitBtn2, habitBtn3];
-
+    function localDayKey() {
+      const now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+    const habitStorageKey = 'starHubHabits-' + localDayKey();
+    let habitState = [false, false, false];
+    try {
+      const savedHabits = JSON.parse(localStorage.getItem(habitStorageKey) || 'null');
+      if (Array.isArray(savedHabits) && savedHabits.length === 3) {
+        habitState = savedHabits.map(function (value) { return value === true; });
+      }
+    } catch (err) {
+      // Continue with an empty checklist when storage is unavailable or invalid.
+    }
+    function saveHabits() {
+      try { localStorage.setItem(habitStorageKey, JSON.stringify(habitState)); } catch (err) {}
+    }
     function renderHabits() {
       let doneCount = 0;
       for (let i = 0; i < 3; i++) {
@@ -1656,8 +1671,9 @@
           ? 'p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-left text-xs font-bold text-emerald-300 transition'
           : 'p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-left text-xs font-semibold text-slate-200 hover:border-emerald-400 transition';
       }
-      habitProgressText.textContent = doneCount + '/3 Completed';
+      habitProgressText.textContent = doneCount + '/3 Completed Today';
     }
+    renderHabits();
 
     toggleHabitMiniAppBtn.addEventListener('click', function () {
       habitMiniAppBox.classList.toggle('hidden');
@@ -1683,14 +1699,20 @@
     let memoryDeck = [];
     let flippedIndices = [];
     let matchedCount = 0;
-
+    let memoryMoves = 0;
+    let memoryBestMoves = 0;
+    try { memoryBestMoves = parseInt(localStorage.getItem('starHubMemoryBestMoves') || '0', 10) || 0; } catch (err) {}
+    function saveMemoryBest() {
+      try { localStorage.setItem('starHubMemoryBestMoves', String(memoryBestMoves)); } catch (err) {}
+    }
     function initMemoryGame() {
       memoryDeck = memoryIcons.slice().sort(function () {
         return Math.random() - 0.5;
       });
       flippedIndices = [];
       matchedCount = 0;
-      memoryStatusText.textContent = 'Tap two cards to find matching cosmic pairs!';
+      memoryMoves = 0;
+      memoryStatusText.textContent = 'Moves: 0 • Best: ' + (memoryBestMoves || '—') + ' • Match all pairs!';
       renderMemoryGrid();
     }
 
@@ -1712,6 +1734,7 @@
           return function () {
             if (memoryDeck[idx] === null || flippedIndices.indexOf(idx) !== -1 || flippedIndices.length >= 2) return;
             flippedIndices.push(idx);
+            if (flippedIndices.length === 2) memoryMoves += 1;
             playSound('catch');
             renderMemoryGrid();
             if (flippedIndices.length === 2) {
@@ -1725,7 +1748,13 @@
                   matchedCount += 2;
                   playSound('bonus');
                   if (matchedCount === memoryDeck.length) {
-                    memoryStatusText.textContent = '🎉 All Cosmic Pairs Matched!';
+                    if (!memoryBestMoves || memoryMoves < memoryBestMoves) {
+                      memoryBestMoves = memoryMoves;
+                      saveMemoryBest();
+                    }
+                    memoryStatusText.textContent = '🎉 Completed in ' + memoryMoves + ' moves • Best: ' + memoryBestMoves;
+                  } else {
+                    memoryStatusText.textContent = 'Moves: ' + memoryMoves + ' • Best: ' + (memoryBestMoves || '—');
                   }
                   renderMemoryGrid();
                 }, 320);
