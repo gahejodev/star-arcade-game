@@ -70,19 +70,27 @@ jobs:
           path: www/StarHub-Arcade-Android.apk
           if-no-files-found: error
 
+      # Pages setup requires repository-level administration permission.
+      # Keep APK CI green when that owner-controlled permission is unavailable.
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
       - name: Upload Site + Downloadable APK to GitHub Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./www
 
       - name: Deploy to GitHub Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.pages.outcome == 'success'
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Report Pages owner action required
+        if: github.event_name != 'pull_request' && steps.pages.outcome != 'success'
+        run: echo "APK build is ready; enable GitHub Pages in repository Settings > Pages, then rerun this workflow."
